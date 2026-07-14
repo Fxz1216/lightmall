@@ -1,0 +1,74 @@
+server:
+  port: 8086
+  servlet:
+    context-path: /api/v1
+spring:
+  application:
+    name: lightmall-seckill
+  config:
+    import:
+      - optional:nacos:lightmall-seckill.yaml?group=LIGHTMALL&refreshEnabled=true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+        file-extension: yaml
+        import-check:
+          enabled: false
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_ADDR:127.0.0.1:8858}
+        port: 8719
+      eager: true
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DB:lightmall}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:123456}
+    hikari:
+      maximum-pool-size: 50
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      lettuce:
+        pool:
+          max-active: 100
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      id-type: auto
+  mapper-locations: classpath*:mapper/**/*.xml
+lightmall:
+  jwt:
+    secret: LightMallJwtSecretKey2026ForHmacSha256AlgorithmMustBe32Bytes
+  snowflake:
+    worker-id: 6
+  seckill:
+    sign: { secret: lightmall-seckill-secret-2026, timeout: 300 }
+    async: { order: { core-size: 20, max-size: 100, queue: 1000 } }
+    path-ttl: 60
+    pending-ttl: 600
+    retry-max: 3
+    retry-interval: 30
+logging:
+  level:
+    com.lightmall: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

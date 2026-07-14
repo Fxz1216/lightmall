@@ -1,0 +1,101 @@
+# LightMall Coupon Service 配置
+server:
+  port: 8085
+  servlet:
+    context-path: /api/v1
+
+spring:
+  application:
+    name: lightmall-coupon
+  profiles:
+    active: dev
+
+  # Spring Cloud 2023.x: 通过 import 加载 Nacos 配置
+  config:
+    import:
+      - optional:nacos:lightmall-coupon.yaml?group=LIGHTMALL&refreshEnabled=true
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+        file-extension: yaml
+        import-check:
+          enabled: false
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_ADDR:127.0.0.1:8858}
+        port: 8719
+      eager: true
+
+  # 数据源
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DB:lightmall}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:123456}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 20
+          min-idle: 5
+          max-wait: 3000ms
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      id-type: auto
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# LightMall 自定义配置
+lightmall:
+  jwt:
+    secret: LightMallJwtSecretKey2026ForHmacSha256AlgorithmMustBe32Bytes
+    access-token-ttl: 7200
+    refresh-token-ttl: 604800
+    issuer: lightmall
+  snowflake:
+    worker-id: 5
+  coupon:
+    # 锁定券自动释放阈值(分钟):锁定超过该时长视为支付超时,定时任务自动释放
+    lock-release-minutes: 30
+
+# 日志
+logging:
+  level:
+    com.lightmall: DEBUG
+    org.springframework.cloud: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

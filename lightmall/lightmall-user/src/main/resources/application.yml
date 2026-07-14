@@ -1,0 +1,110 @@
+# LightMall User Service 配置
+server:
+  port: 8081
+  servlet:
+    context-path: /api/v1
+
+spring:
+  application:
+    name: lightmall-user
+  profiles:
+    active: dev
+
+  # Spring Cloud 2023.x: 通过 import 加载 Nacos 配置
+  config:
+    import:
+      - optional:nacos:lightmall-user.yaml?group=LIGHTMALL&refreshEnabled=true
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+        file-extension: yaml
+        # Spring Cloud 2023.x nacos-config 默认不再读 import,这里保留兼容
+        import-check:
+          enabled: false
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_ADDR:127.0.0.1:8858}
+        port: 8719
+      eager: true
+
+  # 数据源
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DB:lightmall}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:123456}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 20
+          min-idle: 5
+          max-wait: 3000ms
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      id-type: auto
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# LightMall 自定义配置
+lightmall:
+  jwt:
+    secret: LightMallJwtSecretKey2026ForHmacSha256AlgorithmMustBe32Bytes
+    access-token-ttl: 7200        # 2 小时 (秒)
+    refresh-token-ttl: 604800     # 7 天 (秒)
+    issuer: lightmall
+  snowflake:
+    worker-id: 1
+  user:
+    sms-code:
+      length: 6
+      ttl: 300                    # 验证码 5 分钟有效期 (秒)
+      dev-fixed: "123456"         # 开发环境固定验证码
+      send-interval: 60           # 同手机号 60 秒内不可重复发送
+    register:
+      init-points: 100            # 新用户赠送 100 积分
+    points:
+      sign-daily: 5               # 每日签到 +5 积分
+      order-base: 1               # 下单每 1 元 = 1 积分
+
+# 日志
+logging:
+  level:
+    com.lightmall: DEBUG
+    org.springframework.cloud: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

@@ -1,0 +1,143 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: lightmall-gateway
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:public}
+        group: LIGHTMALL
+
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_ADDR:127.0.0.1:8858}
+        port: 8719
+      eager: true
+      # Sentinel 对 Gateway 的适配
+      filter:
+        enabled: false   # 关闭 Sentinel Web Filter,使用 Gateway 适配器
+
+    # Spring Cloud Gateway 路由配置
+    gateway:
+      # 全局跨域
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials RETAIN_UNIQUE
+
+      routes:
+        # ============ 用户服务(含管理员/RBAC/商家管理) ============
+        - id: lightmall-user
+          uri: lb://lightmall-user
+          predicates:
+            - Path=/api/v1/user/**,/api/v1/admin/users/**,/api/v1/admin/roles/**,/api/v1/admin/permissions/**,/api/v1/admin/shops/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 商品服务 ============
+        - id: lightmall-product
+          uri: lb://lightmall-product
+          predicates:
+            - Path=/api/v1/product/**,/api/v1/category/**,/api/v1/admin/product/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 订单服务 ============
+        - id: lightmall-order
+          uri: lb://lightmall-order
+          predicates:
+            - Path=/api/v1/cart/**,/api/v1/order/**,/api/v1/shop/order/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 支付服务 ============
+        - id: lightmall-payment
+          uri: lb://lightmall-payment
+          predicates:
+            - Path=/api/v1/payment/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 优惠券服务 ============
+        - id: lightmall-coupon
+          uri: lb://lightmall-coupon
+          predicates:
+            - Path=/api/v1/coupon/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 秒杀服务 ============
+        - id: lightmall-seckill
+          uri: lb://lightmall-seckill
+          predicates:
+            - Path=/api/v1/seckill/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 库存服务 ============
+        - id: lightmall-inventory
+          uri: lb://lightmall-inventory
+          predicates:
+            - Path=/api/v1/inventory/**
+          filters:
+            - StripPrefix=0
+
+        # ============ 系统配置(Banner/公告) ============
+        - id: lightmall-system
+          uri: lb://lightmall-product
+          predicates:
+            - Path=/api/v1/system/**
+          filters:
+            - StripPrefix=0
+
+  # Redis (Token 黑名单校验)
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 20
+          min-idle: 5
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# LightMall 网关配置
+lightmall:
+  jwt:
+    secret: LightMallJwtSecretKey2026ForHmacSha256AlgorithmMustBe32Bytes
+  gateway:
+    # JWT 白名单路径(不需要登录即可访问)
+    white-list:
+      - /api/v1/user/register
+      - /api/v1/user/sms/send
+      - /api/v1/user/login/password
+      - /api/v1/user/login/sms
+      - /api/v1/user/token/refresh
+      - /api/v1/system/banners
+      - /api/v1/system/notices
+      - /api/v1/product/search
+      - /api/v1/product/detail/**
+      - /api/v1/category/tree
+      - /api/v1/category/**
+      - /api/v1/seckill/sessions
+      - /api/v1/seckill/products/**
+      - /api/v1/payment/callback/**
+      - /api/v1/payment/mock/pay
+      - /actuator/**
+
+# 日志
+logging:
+  level:
+    com.lightmall: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

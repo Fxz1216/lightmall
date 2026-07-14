@@ -1,0 +1,25 @@
+// LightMall 企业级全局样式变量
+// 配色: 主色 #1890ff(专业蓝) + 辅色 #52c41a + 危险 #f5222d
+// 间距: 8px 网格体系
+
+:root {
+  --primary: #1890ff;
+  --primary-hover: #40a9ff;
+  --success: #52c41a;
+  --warning: #faad14;
+  --danger: #f5222d;
+  --info: #8c8c8c;
+  --bg-base: #f0f2f5;
+  --bg-white: #ffffff;
+  --border: #d9d9d9;
+  --text-primary: #262626;
+  --text-secondary: #8c8c8c;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+
+// Element Plus 主题覆盖
+.el-header {
+  --el-header-padding: 0;
+  background: #001529;
+}

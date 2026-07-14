@@ -1,0 +1,38 @@
+# Maven
+target/
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Node (前端)
+node_modules/
+dist/
+.env.local
+
+# Docker
+middleware/nacos-data/
+middleware/nacos-logs/
+middleware/DockerDesktopInstaller.exe
+*.exe
+
+# 临时文件
+*.tmp
+*.bak
+*.swp

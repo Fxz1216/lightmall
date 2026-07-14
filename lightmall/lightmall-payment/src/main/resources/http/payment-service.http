@@ -1,0 +1,35 @@
+### LightMall Payment Service 接口测试
+@baseUrl = http://localhost:8080/api/v1
+@token = Bearer eyJhbGciOiJIUzI1NiJ9.placeholder
+
+### 7.1 创建支付
+POST {{baseUrl}}/payment/create
+Authorization: {{token}}
+Content-Type: application/json
+
+{ "orderNo": "LM202606250001", "payMethod": 1 }
+
+### 7.2 模拟支付(用户点确认)
+GET {{baseUrl}}/payment/mock/pay?paymentNo=PAY1234567890
+
+### 7.3 支付回调
+POST {{baseUrl}}/payment/callback/wechat?paymentNo=PAY1234567890&tradeNo=wx_123
+
+### 7.4 查询支付状态
+GET {{baseUrl}}/payment/status/PAY1234567890
+
+### 按订单号查支付
+GET {{baseUrl}}/payment/status/order/LM202606250001
+
+### 7.5 申请退款
+POST {{baseUrl}}/payment/refund
+Authorization: {{token}}
+Content-Type: application/json
+
+{ "orderNo": "LM202606250001", "reason": "商品不满意" }
+
+### 7.6 查询退款状态
+GET {{baseUrl}}/payment/refund/RF1234567890
+
+### 退款审批通过
+POST {{baseUrl}}/payment/refund/RF1234567890/approve

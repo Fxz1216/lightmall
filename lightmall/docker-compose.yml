@@ -1,0 +1,415 @@
+# ============================================================
+# LightMall 全栈 Docker Compose 部署
+#
+# 包含: MySQL + Redis + Nacos + Sentinel + 8 个微服务 + 3 个前端
+#
+# 使用方式:
+#   1. 首次启动(构建镜像 + 启动):  docker compose up -d --build
+#   2. 后续启动(已有镜像):         docker compose up -d
+#   3. 查看日志:                   docker compose logs -f
+#   4. 停止:                       docker compose down
+#   5. 停止并清除数据:             docker compose down -v
+#
+# 访问地址:
+#   C 端商城:    http://localhost:5173
+#   B 端商家:    http://localhost:5174
+#   运营后台:    http://localhost:5175
+#   Nacos:       http://localhost:8848/nacos  (nacos/nacos)
+#   Sentinel:    http://localhost:8858        (sentinel/sentinel)
+# ============================================================
+
+name: lightmall
+
+services:
+  # ============================================================
+  # 基础中间件
+  # ============================================================
+
+  mysql:
+    image: mysql:8.0
+    container_name: lightmall-mysql
+    hostname: mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=lightmall
+      - TZ=Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d
+      - mysql-data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: lightmall-redis
+    hostname: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    container_name: lightmall-nacos
+    hostname: nacos
+    environment:
+      - MODE=standalone
+      - NACOS_AUTH_ENABLE=false
+      - JVM_XMS=512m
+      - JVM_XMX=512m
+      - JVM_XMN=256m
+      - TZ=Asia/Shanghai
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    volumes:
+      - nacos-logs:/home/nacos/logs
+      - nacos-data:/home/nacos/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/v1/console/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  sentinel-dashboard:
+    image: bladex/sentinel-dashboard:1.8.8
+    container_name: lightmall-sentinel
+    hostname: sentinel
+    environment:
+      - JAVA_OPTS=-Dserver.port=8858 -Dproject.name=sentinel-dashboard -Dsentinel.dashboard.auth.username=sentinel -Dsentinel.dashboard.auth.password=sentinel -Dserver.servlet.session.timeout=7200
+      - TZ=Asia/Shanghai
+    ports:
+      - "8858:8858"
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  # ============================================================
+  # 后端微服务 (8 个)
+  # ============================================================
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-gateway
+    container_name: lightmall-gateway
+    hostname: lightmall-gateway
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - TZ=Asia/Shanghai
+    ports:
+      - "8080:8080"
+    depends_on:
+      nacos:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  user:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-user
+    container_name: lightmall-user
+    hostname: lightmall-user
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  product:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-product
+    container_name: lightmall-product
+    hostname: lightmall-product
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  order:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-order
+    container_name: lightmall-order
+    hostname: lightmall-order
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  payment:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-payment
+    container_name: lightmall-payment
+    hostname: lightmall-payment
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  coupon:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-coupon
+    container_name: lightmall-coupon
+    hostname: lightmall-coupon
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  seckill:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-seckill
+    container_name: lightmall-seckill
+    hostname: lightmall-seckill
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  inventory:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: lightmall-inventory
+    container_name: lightmall-inventory
+    hostname: lightmall-inventory
+    environment:
+      - NACOS_ADDR=nacos:8848
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=lightmall
+      - MYSQL_USER=root
+      - MYSQL_PWD=123456
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  # ============================================================
+  # 前端 (3 个)
+  # ============================================================
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        FRONTEND_DIR: lightmall-web
+    container_name: lightmall-web
+    hostname: lightmall-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway
+      - user
+      - product
+      - order
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  shop-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        FRONTEND_DIR: lightmall-shop-web
+    container_name: lightmall-shop-web
+    hostname: lightmall-shop-web
+    ports:
+      - "5174:80"
+    depends_on:
+      - gateway
+      - user
+      - product
+      - order
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        FRONTEND_DIR: lightmall-admin-web
+    container_name: lightmall-admin-web
+    hostname: lightmall-admin-web
+    ports:
+      - "5175:80"
+    depends_on:
+      - gateway
+      - user
+      - product
+      - order
+    restart: unless-stopped
+    networks:
+      - lightmall-net
+
+# ============================================================
+# 数据卷
+# ============================================================
+volumes:
+  mysql-data:
+  redis-data:
+  nacos-logs:
+  nacos-data:
+
+# ============================================================
+# 网络
+# ============================================================
+networks:
+  lightmall-net:
+    driver: bridge

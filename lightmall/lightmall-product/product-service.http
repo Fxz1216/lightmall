@@ -1,0 +1,99 @@
+### ============================================================
+### LightMall 商品服务接口测试
+### 模块: lightmall-product  端口: 8082  前缀: /api/v1
+### ============================================================
+
+@baseUrl = http://localhost:8082/api/v1
+
+### ------------------------------------------------------------
+### 3.1 分类树(三级)
+### GET /category-tree
+### ------------------------------------------------------------
+GET {{baseUrl}}/category-tree
+Accept: application/json
+
+### ------------------------------------------------------------
+### 3.2 商品搜索
+### GET /product/search
+### 参数: keyword / categoryId / brandId / minPrice / maxPrice / sortBy / page / size
+### sortBy: sales | price_asc | price_desc | newest
+### ------------------------------------------------------------
+
+### 3.2.1 关键词搜索(按销量排序)
+GET {{baseUrl}}/product/search?keyword=iPhone&sortBy=sales&page=1&size=20
+Accept: application/json
+
+### 3.2.2 按分类 + 价格区间搜索(价格升序)
+GET {{baseUrl}}/product/search?categoryId=11&minPrice=100000&maxPrice=1000000&sortBy=price_asc&page=1&size=20
+Accept: application/json
+
+### 3.2.3 按品牌搜索(最新)
+GET {{baseUrl}}/product/search?brandId=5&sortBy=newest&page=1&size=10
+Accept: application/json
+
+### 3.2.4 无条件搜索(默认最新,验证分页)
+GET {{baseUrl}}/product/search?page=1&size=10
+Accept: application/json
+
+### ------------------------------------------------------------
+### 3.3 商品详情
+### GET /product/detail/{spuId}
+### ------------------------------------------------------------
+GET {{baseUrl}}/product/detail/1001
+Accept: application/json
+
+### ------------------------------------------------------------
+### 3.4 SKU 实时信息(价格/库存/状态)
+### GET /product/sku/{skuId}/realtime
+### ------------------------------------------------------------
+GET {{baseUrl}}/product/sku/2001/realtime
+Accept: application/json
+
+### ============================================================
+### 系统配置接口
+### ============================================================
+
+### Banner 列表(按 sort_order 排序)
+GET {{baseUrl}}/system/banners
+Accept: application/json
+
+### 公告列表
+GET {{baseUrl}}/system/notices
+Accept: application/json
+
+### ============================================================
+### B 端商品管理接口
+### ============================================================
+
+### 新增商品(POST /admin/product)
+POST {{baseUrl}}/admin/product
+Content-Type: application/json
+
+{
+  "name": "iPhone 16",
+  "subtitle": "苹果新一代旗舰",
+  "categoryId": 11,
+  "brandId": 5,
+  "shopId": 1,
+  "mainImage": "http://img/main.jpg",
+  "imageList": "[\"http://img/1.jpg\",\"http://img/2.jpg\"]",
+  "description": "<p>iPhone 16 商品描述</p>",
+  "unit": "件",
+  "status": 0,
+  "minPrice": 599900,
+  "maxPrice": 799900,
+  "tags": "新品,热销"
+}
+
+### 修改商品上下架状态(PUT /admin/product/{id}/status?status=1)
+### status: 0-草稿 1-上架 2-下架
+PUT {{baseUrl}}/admin/product/1001/status?status=1
+Accept: application/json
+
+### 下架商品
+PUT {{baseUrl}}/admin/product/1001/status?status=2
+Accept: application/json
+
+### 修改 SKU 库存(PUT /admin/product/sku/{skuId}/stock?stock=100)
+PUT {{baseUrl}}/admin/product/sku/2001/stock?stock=100
+Accept: application/json

@@ -1,0 +1,134 @@
+### LightMall User Service 接口测试
+### 基础地址: http://localhost:8081/api/v1
+
+@baseUrl = http://localhost:8081/api/v1
+@token = Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEwMDAxLCJuaWNrbmFtZSI6IuW8oOS4reWkhOeCsiJ9.placeholder
+
+### ============ 2.1 发送验证码 ============
+POST {{baseUrl}}/user/sms/send
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "scene": "REGISTER"
+}
+
+### ============ 2.2 注册 ============
+POST {{baseUrl}}/user/register
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "password": "Abc@123456",
+    "smsCode": "123456",
+    "nickname": "费学智"
+}
+
+### ============ 2.3 发送登录验证码 ============
+POST {{baseUrl}}/user/sms/send
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "scene": "LOGIN"
+}
+
+### ============ 2.4 密码登录 ============
+# @name login
+POST {{baseUrl}}/user/login/password
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "password": "Abc@123456"
+}
+
+### ============ 2.5 短信验证码登录 ============
+POST {{baseUrl}}/user/login/sms
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "smsCode": "123456"
+}
+
+### ============ 2.6 刷新 Token ============
+POST {{baseUrl}}/user/token/refresh
+Content-Type: application/json
+
+{
+    "refreshToken": "eyJhbGciOiJIUzI1NiJ9.placeholder.refresh-token"
+}
+
+### ============ 2.7 退出登录 ============
+POST {{baseUrl}}/user/logout
+Authorization: {{token}}
+
+### ============ 2.8 获取用户信息 ============
+GET {{baseUrl}}/user/info
+Authorization: {{token}}
+
+### ============ 2.9 更新用户信息 ============
+PUT {{baseUrl}}/user/info
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "nickname": "费学智-改",
+    "avatar": "https://placeholder.co/200x200?text=new",
+    "birthday": "2003-05-20",
+    "gender": 1
+}
+
+### ============ 2.10 每日签到 ============
+POST {{baseUrl}}/user/sign
+Authorization: {{token}}
+
+### ============ 2.11 新增收货地址 ============
+# @name addAddress
+POST {{baseUrl}}/user/address
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "receiverName": "费学智",
+    "receiverPhone": "13800138000",
+    "province": "湖北省",
+    "city": "武汉市",
+    "district": "洪山区",
+    "detailAddress": "珞喻路1037号 长江大学",
+    "postalCode": "430074",
+    "isDefault": true
+}
+
+### ============ 2.12 地址列表 ============
+GET {{baseUrl}}/user/address
+Authorization: {{token}}
+
+### ============ 2.13 查询单个地址 ============
+GET {{baseUrl}}/user/address/1
+Authorization: {{token}}
+
+### ============ 2.14 修改地址 ============
+PUT {{baseUrl}}/user/address/1
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "receiverName": "费学智",
+    "receiverPhone": "13800138000",
+    "province": "湖北省",
+    "city": "武汉市",
+    "district": "洪山区",
+    "detailAddress": "珞喻路1037号 长江大学 主教学楼",
+    "postalCode": "430074",
+    "isDefault": true
+}
+
+### ============ 2.15 设为默认地址 ============
+PUT {{baseUrl}}/user/address/1/default
+Authorization: {{token}}
+
+### ============ 2.16 删除地址 ============
+DELETE {{baseUrl}}/user/address/1
+Authorization: {{token}}

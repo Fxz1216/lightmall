@@ -1,0 +1,26 @@
+# 通用排除
+.git
+.gitignore
+*.md
+*.log
+*.tmp
+
+# IDE
+.idea
+.vscode
+*.iml
+
+# 构建产物
+**/target/
+**/dist/
+**/node_modules/
+
+# 测试脚本
+test_*.ps1
+kill_*.ps1
+check_*.ps1
+clear_*.ps1
+restart_*.ps1
+
+# 运行时文件
+*.pid

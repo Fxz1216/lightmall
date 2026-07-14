@@ -1,0 +1,100 @@
+### LightMall Gateway 接口测试
+### 基础地址: http://localhost:8080
+
+@baseUrl = http://localhost:8080
+@token = Bearer eyJhbGciOiJIUzI1NiJ9.placeholder
+
+### ============ 路由验证: 用户服务 ============
+
+### 1. 白名单路径 - 发送验证码(无需 Token)
+POST {{baseUrl}}/api/v1/user/sms/send
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "scene": "REGISTER"
+}
+
+### 2. 白名单路径 - 注册(无需 Token)
+POST {{baseUrl}}/api/v1/user/register
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "password": "Abc@123456",
+    "smsCode": "123456",
+    "nickname": "费学智"
+}
+
+### 3. 白名单路径 - 密码登录(无需 Token)
+# @name login
+POST {{baseUrl}}/api/v1/user/login/password
+Content-Type: application/json
+
+{
+    "phone": "13800138000",
+    "password": "Abc@123456"
+}
+
+### 4. 受保护路径 - 获取用户信息(需要 Token)
+GET {{baseUrl}}/api/v1/user/info
+Authorization: {{token}}
+
+### 5. 受保护路径 - 无 Token 应返回 401
+GET {{baseUrl}}/api/v1/user/info
+
+### 6. 受保护路径 - 无效 Token 应返回 401
+GET {{baseUrl}}/api/v1/user/info
+Authorization: Bearer invalid.token.here
+
+### ============ 路由验证: 商品服务 ============
+
+### 7. 白名单路径 - 商品搜索
+GET {{baseUrl}}/api/v1/product/search?keyword=iPhone&page=1&size=20
+
+### 8. 白名单路径 - 商品详情
+GET {{baseUrl}}/api/v1/product/detail/1001
+
+### 9. 白名单路径 - 分类树
+GET {{baseUrl}}/api/v1/category-tree
+
+### ============ 路由验证: 系统配置 ============
+
+### 10. 白名单路径 - Banner 列表
+GET {{baseUrl}}/api/v1/system/banners
+
+### 11. 白名单路径 - 公告列表
+GET {{baseUrl}}/api/v1/system/notices
+
+### ============ 路由验证: 秒杀服务 ============
+
+### 12. 白名单路径 - 秒杀场次列表
+GET {{baseUrl}}/api/v1/seckill/sessions
+
+### 13. 白名单路径 - 秒杀商品列表
+GET {{baseUrl}}/api/v1/seckill/products/1
+
+### 14. 受保护路径 - 获取秒杀动态路径(需要 Token)
+GET {{baseUrl}}/api/v1/seckill/path/1
+Authorization: {{token}}
+
+### ============ 路由验证: 订单服务 ============
+
+### 15. 受保护路径 - 购物车列表(需要 Token)
+GET {{baseUrl}}/api/v1/cart/list
+Authorization: {{token}}
+
+### 16. 受保护路径 - 订单列表(需要 Token)
+GET {{baseUrl}}/api/v1/order/list?page=1&size=20
+Authorization: {{token}}
+
+### ============ 路由验证: 优惠券服务 ============
+
+### 17. 受保护路径 - 我的优惠券(需要 Token)
+GET {{baseUrl}}/api/v1/coupon/my?page=1&size=10
+Authorization: {{token}}
+
+### ============ 404 路由不存在 ============
+
+### 18. 不存在的路由
+GET {{baseUrl}}/api/v1/non-existent/path

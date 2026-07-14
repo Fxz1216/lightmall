@@ -1,0 +1,59 @@
+### ============================================================
+### LightMall Inventory Service 接口测试
+### 端口: 8087  context-path: /api/v1
+### 主要被 order-service / seckill-service 通过 Feign 内部调用
+### ============================================================
+
+@baseUrl = http://127.0.0.1:8087/api/v1
+
+
+### ------------------------------------------------------------
+### 1. 查询库存
+### GET /inventory/query/{skuId}
+### ------------------------------------------------------------
+GET {{baseUrl}}/inventory/query/1001
+Accept: application/json
+
+
+### ------------------------------------------------------------
+### 2. 预扣库存 (Lua 原子扣减)
+### POST /inventory/deduct
+### 下单/秒杀时调用,Redis 占位 30 分钟
+### ------------------------------------------------------------
+POST {{baseUrl}}/inventory/deduct
+Content-Type: application/json
+
+{
+  "skuId": 1001,
+  "quantity": 2,
+  "orderNo": "ORDER20260625001"
+}
+
+
+### ------------------------------------------------------------
+### 3. 回滚库存 (订单超时未支付/取消)
+### POST /inventory/restore
+### Redis INCRBY + DB 加回
+### ------------------------------------------------------------
+POST {{baseUrl}}/inventory/restore
+Content-Type: application/json
+
+{
+  "skuId": 1001,
+  "quantity": 2,
+  "orderNo": "ORDER20260625001"
+}
+
+
+### ------------------------------------------------------------
+### 4. 确认扣减 (支付成功后 DB 落库)
+### POST /inventory/confirm
+### ------------------------------------------------------------
+POST {{baseUrl}}/inventory/confirm
+Content-Type: application/json
+
+{
+  "skuId": 1001,
+  "quantity": 2,
+  "orderNo": "ORDER20260625001"
+}

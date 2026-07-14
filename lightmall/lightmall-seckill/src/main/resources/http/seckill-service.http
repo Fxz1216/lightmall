@@ -1,0 +1,29 @@
+### LightMall Seckill Service 接口测试
+@baseUrl = http://localhost:8080/api/v1
+@token = Bearer eyJhbGciOiJIUzI1NiJ9.placeholder
+
+### 8.1 秒杀场次列表(白名单)
+GET {{baseUrl}}/seckill/sessions
+
+### 8.2 秒杀商品列表(白名单)
+GET {{baseUrl}}/seckill/products/1
+
+### 8.3 获取秒杀链接(需要登录)
+GET {{baseUrl}}/seckill/path/2
+Authorization: {{token}}
+
+### 8.4 执行秒杀(需要登录 + pathKey)
+POST {{baseUrl}}/seckill/execute
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "seckillId": 2,
+    "pathKey": "从/path接口获取的key",
+    "quantity": 1,
+    "addressId": 1
+}
+
+### 查询秒杀结果(轮询)
+GET {{baseUrl}}/seckill/result/SK1234567890
+Authorization: {{token}}

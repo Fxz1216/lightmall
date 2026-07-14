@@ -1,0 +1,82 @@
+### ============================================================
+### LightMall 订单服务接口测试 (order-service, port 8083)
+### 使用 IntelliJ HTTP Client / VS Code REST Client 运行
+### ============================================================
+
+### 变量定义
+@token = Bearer eyJhbGciOiJIUzI1NiJ9.replace-with-real-token
+@baseUrl = http://localhost:8083/api/v1
+
+
+### ------------------------------------------------------------
+### 购物车
+### ------------------------------------------------------------
+
+### 4.1 加入购物车
+POST {{baseUrl}}/cart/add
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+  "skuId": 10001,
+  "quantity": 2
+}
+
+### 4.2 购物车列表(聚合 SKU 实时价格/库存)
+GET {{baseUrl}}/cart/list
+Authorization: {{token}}
+
+### 4.3 修改购物车(数量/选中)
+PUT {{baseUrl}}/cart/1
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 3,
+  "selected": 1
+}
+
+### 4.4 删除购物车项
+DELETE {{baseUrl}}/cart/1
+Authorization: {{token}}
+
+### 4.5 结算预览(算金额、查可用券)
+GET {{baseUrl}}/cart/checkout?addressId=10&couponId=5
+Authorization: {{token}}
+
+
+### ------------------------------------------------------------
+### 订单
+### ------------------------------------------------------------
+
+### 4.6 提交订单(核心链路)
+POST {{baseUrl}}/order/submit
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+  "addressId": 10,
+  "couponId": 5,
+  "buyerRemark": "请发顺丰",
+  "cartIds": [1, 2]
+}
+
+### 4.7 我的订单列表(按状态分页)
+GET {{baseUrl}}/order/list?status=0&page=1&size=10
+Authorization: {{token}}
+
+### 4.7 我的订单列表(全部)
+GET {{baseUrl}}/order/list?page=1&size=10
+Authorization: {{token}}
+
+### 4.8 订单详情
+GET {{baseUrl}}/order/LM20260625153000001
+Authorization: {{token}}
+
+### 4.9 取消订单(仅待支付可取消)
+PUT {{baseUrl}}/order/LM20260625153000001/cancel?reason=不想要了
+Authorization: {{token}}
+
+### 4.10 确认收货(待收货 → 已完成)
+PUT {{baseUrl}}/order/LM20260625153000001/confirm
+Authorization: {{token}}
